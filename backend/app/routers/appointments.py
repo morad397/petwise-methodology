@@ -14,6 +14,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pymongo.database import Database
+from pymongo.errors import DuplicateKeyError
 
 from app.core.access import get_pet_or_error
 from app.core.deps import get_current_user, require_roles
@@ -23,7 +24,7 @@ from app.schemas.appointment import AppointmentIn, AppointmentOut, AppointmentUp
 from app.services.notify import clinic_staff_ids, notify
 from app.services.reminders import add_system_reminder, remove_system_reminder
 from app.services.system_settings import get_system_settings
-from app.services.slots import free_slots
+from app.services.slots import free_slots, slot_key
 
 router = APIRouter(tags=["Appointments"])
 
@@ -60,7 +61,21 @@ def _check_slot(db: Database, clinic: dict, day: date, time: str, exclude_id: Op
     if slot_status == "CLINIC_CLOSED":
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "The clinic is closed on that day")
     if time not in slots:
-        raise HTTPException(status.HTTP_409_CONFLICT, "This time is not available. Please choose another time.")
+        raise _slot_taken()
+
+
+def _slot_taken() -> HTTPException:
+    return HTTPException(status.HTTP_409_CONFLICT, "This time is not available. Please choose another time.")
+
+
+def _save_changes(db: Database, appointment: dict, changes: dict) -> None:
+    """Updates an appointment and the slot it holds in one database operation."""
+    key = slot_key({**appointment, **changes})
+    update = {"$set": {**changes, "slot_key": key}} if key else {"$set": changes, "$unset": {"slot_key": ""}}
+    try:
+        db.appointments.update_one({"_id": appointment["_id"]}, update)
+    except DuplicateKeyError:
+        raise _slot_taken()
 
 
 def _load_for_owner(db: Database, appointment_id: int, user: dict) -> dict:
@@ -197,7 +212,11 @@ def book_appointment(data: AppointmentIn, user: dict = Depends(get_current_user)
         suggested_time=None,
         **data.model_dump(mode="json"),
     )
-    db.appointments.insert_one(appointment)
+    appointment["slot_key"] = slot_key(appointment)
+    try:
+        db.appointments.insert_one(appointment)
+    except DuplicateKeyError:  # another request took the slot after the check above
+        raise _slot_taken()
     notify(
         db,
         clinic_staff_ids(db, clinic["_id"]),
@@ -236,7 +255,7 @@ def change_appointment(
     changes.update(
         clinic_name=clinic["name"], status="PENDING", suggested_date=None, suggested_time=None, updated_at=now()
     )
-    db.appointments.update_one({"_id": appointment_id}, {"$set": changes})
+    _save_changes(db, appointment, changes)
     remove_system_reminder(db, f"appointment:{appointment_id}")
     updated = db.appointments.find_one({"_id": appointment_id})
     notify(
@@ -255,7 +274,7 @@ def cancel_appointment(appointment_id: int, user: dict = Depends(get_current_use
     appointment = _load_for_owner(db, appointment_id, user)
     if appointment["status"] not in OWNER_EDITABLE:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"A {appointment['status'].lower()} appointment cannot be cancelled")
-    db.appointments.update_one({"_id": appointment_id}, {"$set": {"status": "CANCELLED", "updated_at": now()}})
+    _save_changes(db, appointment, {"status": "CANCELLED", "updated_at": now()})
     remove_system_reminder(db, f"appointment:{appointment_id}")
     notify(
         db,
@@ -274,17 +293,16 @@ def accept_suggestion(appointment_id: int, user: dict = Depends(get_current_user
     appointment = _load_for_owner(db, appointment_id, user)
     if appointment["status"] != "RESCHEDULE_REQUESTED":
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "There is no suggested time to accept")
-    db.appointments.update_one(
-        {"_id": appointment_id},
+    _save_changes(
+        db,
+        appointment,
         {
-            "$set": {
-                "appointment_date": appointment["suggested_date"],
-                "appointment_time": appointment["suggested_time"],
-                "suggested_date": None,
-                "suggested_time": None,
-                "status": "CONFIRMED",
-                "updated_at": now(),
-            }
+            "appointment_date": appointment["suggested_date"],
+            "appointment_time": appointment["suggested_time"],
+            "suggested_date": None,
+            "suggested_time": None,
+            "status": "CONFIRMED",
+            "updated_at": now(),
         },
     )
     appointment = db.appointments.find_one({"_id": appointment_id})
@@ -326,7 +344,7 @@ def change_status(
         _check_slot(db, clinic, data.suggested_date, data.suggested_time, exclude_id=appointment_id)
         changes.update(suggested_date=data.suggested_date.isoformat(), suggested_time=data.suggested_time)
 
-    db.appointments.update_one({"_id": appointment_id}, {"$set": changes})
+    _save_changes(db, appointment, changes)
     appointment = db.appointments.find_one({"_id": appointment_id})
     source = f"appointment:{appointment_id}"
     _notify_owner_of_status(db, appointment, data.note)
