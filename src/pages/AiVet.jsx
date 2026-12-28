@@ -1,6 +1,3 @@
-import { Link } from 'react-router-dom';
-import TopBar from '../components/TopBar';
-
 const aiTips = [
   'Symptoms triage for fever, vomiting, or sudden weakness',
   'Breed-specific nutrition guidance for cats and dogs',
