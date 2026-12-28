@@ -11,17 +11,17 @@ function AiVet() {
         <section className="section-card hero-panel dashboard-hero">
           <div>
             <p className="eyebrow">AI Vet</p>
-            <h1>Your pet’s always-available guide</h1>
-            <p>Ask about symptoms, nutrition, care routines, and known emergency patterns in a fast guided experience.</p>
+            <h1>Coming soon</h1>
+            <p>The AI assistant is not available yet. If your pet is unwell, contact your veterinarian or open the SOS page.</p>
           </div>
         </section>
 
         <section className="community-grid">
           {aiTips.map((tip) => (
             <article key={tip} className="mini-card appointment-card">
-              <span className="eyebrow">AI insight</span>
+              <span className="eyebrow">Planned</span>
               <h3>{tip}</h3>
-              <p>Smart pet health guidance powered by a veterinary-style care assistant.</p>
+              <p>This feature is planned and does not work yet.</p>
             </article>
           ))}
         </section>
