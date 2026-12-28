@@ -6,8 +6,7 @@ import {
   ShieldCheck, 
   Stethoscope, 
   Activity, 
-  ChevronRight, 
-  Star 
+  ChevronRight
 } from 'lucide-react';
 import heroBg from '../assets/hero-bg.png';
 import aiVetImg from '../assets/ai-vet.png';
@@ -37,7 +36,7 @@ function Homepage() {
               Everything Your Pet Needs, <br/>All In One Place.
             </h1>
             <p style={{ fontSize: '1.25rem', maxWidth: '650px', margin: '0 auto', marginBottom: '40px', color: '#1a2b3c', fontWeight: '600', textShadow: '0 2px 15px rgba(255,255,255,0.9)' }}>
-              Track health records, book vet visits, shop for supplies, and chat with our AI Vet—your ultimate pet companion app.
+              Track health records, book vet visits, and find emergency clinics—your pet’s care in one place.
             </p>
 
             <div className="hero-buttons hero-buttons-centered" style={{ gap: '20px' }}>
@@ -87,8 +86,8 @@ function Homepage() {
 
             <div className="feature-card" style={{ border: 'none', boxShadow: '0 12px 30px rgba(255,90,121,0.08)' }}>
               <div className="feature-icon" style={{ background: '#f1edfc' }}><MessageSquare color="#6b4c9a" /></div>
-              <h3>AI Vet Assistant</h3>
-              <p>Chat 24/7 with our AI vet for quick guidance and tips.</p>
+              <h3>AI Vet Assistant (coming soon)</h3>
+              <p>An assistant for general pet-care questions. We are still building it.</p>
             </div>
 
             <div className="feature-card" style={{ border: 'none', boxShadow: '0 12px 30px rgba(255,90,121,0.08)' }}>
@@ -122,18 +121,12 @@ function Homepage() {
           <div className="ai-copy">
             <div className="pill-badge" style={{ background: 'rgba(255,90,121,0.2)', color: '#ff5a79', border: 'none' }}>
               <span>🤖</span>
-              <span>24/7 Support</span>
+              <span>Coming soon</span>
             </div>
-            <h2 style={{ fontSize: '3rem', fontWeight: '800', marginTop: '16px', color: 'white' }}>Meet Your AI Vet</h2>
+            <h2 style={{ fontSize: '3rem', fontWeight: '800', marginTop: '16px', color: 'white' }}>In the works: AI Vet</h2>
             <p style={{ fontSize: '1.15rem', marginTop: '16px', color: '#a0aec0', lineHeight: '1.8' }}>
-              Got a quick question at 2 AM? Our intelligent AI Vet is here to help with general advice, symptom checking, and care recommendations.
+              We are building an assistant for general pet-care questions. It is not available yet, and it will not replace a veterinarian. In an emergency, use the SOS page.
             </p>
-            <ul className="ai-points" style={{ color: '#e2e8f0' }}>
-              <li style={{ color: '#e2e8f0' }}>Instant answers to common pet questions</li>
-              <li style={{ color: '#e2e8f0' }}>Dietary and nutrition advice</li>
-              <li style={{ color: '#e2e8f0' }}>Behavioral tips and tricks</li>
-              <li style={{ color: '#e2e8f0' }}>Triage assistance for minor issues</li>
-            </ul>
             <Link to="/ai-vet" className="btn" style={{ 
               marginTop: '30px', 
               backgroundColor: '#ff5a79', 
@@ -141,7 +134,7 @@ function Homepage() {
               padding: '16px 32px',
               fontSize: '1.1rem'
             }}>
-              Try AI Vet Now <ChevronRight size={18} />
+              See what is planned <ChevronRight size={18} />
             </Link>
           </div>
           
@@ -160,7 +153,7 @@ function Homepage() {
             <div className="chat-card" style={{ 
               position: 'absolute', 
               bottom: '-30px', 
-              left: '-40px', 
+              left: '16px', 
               width: '320px',
               background: 'rgba(16, 35, 58, 0.95)',
               backdropFilter: 'blur(12px)',
@@ -171,7 +164,7 @@ function Homepage() {
                   <div className="chat-avatar" style={{ background: '#ff5a79' }}>🤖</div>
                   <div>
                     <strong style={{ color: 'white' }}>AI Vet</strong>
-                    <small style={{ display: 'block', color: '#ff8fa3' }}>Online Now</small>
+                    <small style={{ display: 'block', color: '#ff8fa3' }}>Example conversation</small>
                   </div>
                 </div>
               </div>
@@ -181,78 +174,6 @@ function Homepage() {
                 </div>
                 <div className="chat-bubble user-bubble" style={{ background: '#ff5a79', color: 'white' }}>
                   What's a good portion size for a 10kg Corgi?
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Testimonials */}
-        <section className="testimonial-section" style={{ 
-          marginTop: '60px', 
-          background: 'linear-gradient(135deg, #f4f7fb 0%, #eaf3ff 100%)',
-          padding: '80px 40px',
-          borderRadius: '32px'
-        }}>
-          <div className="section-heading" style={{ textAlign: 'center', margin: '0 auto 50px auto' }}>
-            <h2 style={{ fontSize: '2.8rem', fontWeight: '800', color: '#0d1b2a' }}>Loved by Pet Parents</h2>
-            <p style={{ fontSize: '1.1rem', color: '#5b6c83' }}>See what others are saying about Petwise.</p>
-          </div>
-          
-          <div className="testimonial-grid">
-            <div className="testimonial-card" style={{ border: 'none', boxShadow: '0 12px 30px rgba(28,75,121,0.06)' }}>
-              <div className="stars" style={{ color: '#ff5a79' }}>
-                <Star size={18} fill="currentColor" stroke="none" />
-                <Star size={18} fill="currentColor" stroke="none" />
-                <Star size={18} fill="currentColor" stroke="none" />
-                <Star size={18} fill="currentColor" stroke="none" />
-                <Star size={18} fill="currentColor" stroke="none" />
-              </div>
-              <strong style={{ fontSize: '1.2rem' }}>"A lifesaver!"</strong>
-              <p style={{ marginTop: '14px', fontSize: '1.05rem', lineHeight: '1.7' }}>Petwise helped me organize all of Max's vet records. The AI Vet is incredible for quick questions at night.</p>
-              <div className="testimonial-author">
-                <div className="testimonial-avatar" style={{ background: '#ffdee4', color: '#d43a57', fontWeight: '800' }}>JD</div>
-                <div>
-                  <strong style={{ fontSize: '0.95rem' }}>Jane Doe</strong>
-                  <small style={{ display: 'block', fontSize: '0.85rem' }}>Max's Mom</small>
-                </div>
-              </div>
-            </div>
-
-            <div className="testimonial-card" style={{ border: 'none', boxShadow: '0 12px 30px rgba(28,75,121,0.06)' }}>
-              <div className="stars" style={{ color: '#ff5a79' }}>
-                <Star size={18} fill="currentColor" stroke="none" />
-                <Star size={18} fill="currentColor" stroke="none" />
-                <Star size={18} fill="currentColor" stroke="none" />
-                <Star size={18} fill="currentColor" stroke="none" />
-                <Star size={18} fill="currentColor" stroke="none" />
-              </div>
-              <strong style={{ fontSize: '1.2rem' }}>"Highly recommend"</strong>
-              <p style={{ marginTop: '14px', fontSize: '1.05rem', lineHeight: '1.7' }}>Booking appointments through the app is so much easier than calling the clinic. Love the beautiful design!</p>
-              <div className="testimonial-author">
-                <div className="testimonial-avatar" style={{ background: '#eaf5ff', color: '#1c4b79', fontWeight: '800' }}>MS</div>
-                <div>
-                  <strong style={{ fontSize: '0.95rem' }}>Mark Smith</strong>
-                  <small style={{ display: 'block', fontSize: '0.85rem' }}>Bella's Dad</small>
-                </div>
-              </div>
-            </div>
-
-            <div className="testimonial-card" style={{ border: 'none', boxShadow: '0 12px 30px rgba(28,75,121,0.06)' }}>
-              <div className="stars" style={{ color: '#ff5a79' }}>
-                <Star size={18} fill="currentColor" stroke="none" />
-                <Star size={18} fill="currentColor" stroke="none" />
-                <Star size={18} fill="currentColor" stroke="none" />
-                <Star size={18} fill="currentColor" stroke="none" />
-                <Star size={18} fill="currentColor" stroke="none" />
-              </div>
-              <strong style={{ fontSize: '1.2rem' }}>"Beautiful app"</strong>
-              <p style={{ marginTop: '14px', fontSize: '1.05rem', lineHeight: '1.7' }}>Finally a pet app that looks good and works perfectly. The dashboard tells me everything I need in one glance.</p>
-              <div className="testimonial-author">
-                <div className="testimonial-avatar" style={{ background: '#f1edfc', color: '#6b4c9a', fontWeight: '800' }}>AL</div>
-                <div>
-                  <strong style={{ fontSize: '0.95rem' }}>Anna Lee</strong>
-                  <small style={{ display: 'block', fontSize: '0.85rem' }}>Charlie's Mom</small>
                 </div>
               </div>
             </div>
@@ -271,7 +192,7 @@ function Homepage() {
           color: 'white'
         }}>
           <h2 style={{ fontSize: '3.5rem', fontWeight: '900', color: 'white', marginBottom: '20px' }}>Ready to give your pet the best care?</h2>
-          <p style={{ fontSize: '1.25rem', marginBottom: '40px', color: '#d7e3f1' }}>Join thousands of pet parents using Petwise today.</p>
+          <p style={{ fontSize: '1.25rem', marginBottom: '40px', color: '#d7e3f1' }}>Create an account and add your first pet.</p>
           <Link to="/signup" className="btn" style={{ 
             backgroundColor: '#ff5a79', 
             color: 'white', 
