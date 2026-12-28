@@ -82,6 +82,8 @@ def create_indexes(db: Database) -> None:
     db.reminders.create_index([("user_id", ASCENDING), ("due_date", ASCENDING)])
     db.appointments.create_index([("user_id", ASCENDING)])
     db.appointments.create_index([("clinic_id", ASCENDING), ("appointment_date", ASCENDING)])
+    # One active appointment per clinic, date and time. Released slots have no slot_key.
+    db.appointments.create_index([("slot_key", ASCENDING)], unique=True, sparse=True)
     db.products.create_index([("status", ASCENDING), ("category", ASCENDING)])
     db.orders.create_index([("user_id", ASCENDING)])
     db.posts.create_index([("hashtags", ASCENDING)])

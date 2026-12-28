@@ -17,6 +17,7 @@ from app.config import settings
 from app.core.security import hash_password
 from app.database import create_indexes, get_db, new_document
 from app.roles import Role
+from app.services.slots import reserve_existing_slots
 
 
 def _week(open_time, close_time, closed_days=()):
@@ -152,6 +153,10 @@ DEMO_GROUPS = [
 
 def seed(db: Database) -> None:
     create_indexes(db)
+
+    duplicates = reserve_existing_slots(db)
+    if duplicates:
+        print(f"Appointments booked twice before the fix, check by hand: {duplicates}")
 
     if db.groups.count_documents({}) == 0:
         db.groups.insert_many(

@@ -47,5 +47,5 @@ def delete_pet_data(db: Database, pet_ids) -> None:
         db[collection].delete_many(query)
     db.appointments.update_many(
         {**query, "status": {"$in": ["PENDING", "CONFIRMED", "RESCHEDULE_REQUESTED"]}},
-        {"$set": {"status": "CANCELLED"}},
+        {"$set": {"status": "CANCELLED"}, "$unset": {"slot_key": ""}},  # the times are free again
     )

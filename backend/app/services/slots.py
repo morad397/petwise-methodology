@@ -7,9 +7,41 @@ from datetime import date
 from typing import List, Optional, Tuple
 
 from pymongo.database import Database
+from pymongo.errors import DuplicateKeyError
 
 # Statuses whose time slot is taken
 BLOCKING_STATUSES = ["PENDING", "CONFIRMED", "IN_PROGRESS", "COMPLETED"]
+
+
+
+def slot_key(appointment: dict) -> Optional[str]:
+    """The slot an appointment holds ("clinic|date|time"), or None if it holds none.
+
+    The database allows each key once, so two requests that arrive together
+    cannot both get the same time.
+    """
+    if appointment["status"] in BLOCKING_STATUSES:
+        day, time = appointment["appointment_date"], appointment["appointment_time"]
+    elif appointment["status"] == "RESCHEDULE_REQUESTED":
+        day, time = appointment["suggested_date"], appointment["suggested_time"]
+    else:
+        return None
+    return f"{appointment['clinic_id']}|{day}|{time}"
+
+
+def reserve_existing_slots(db: Database) -> List[int]:
+    """Adds slot_key to appointments saved before it existed.
+
+    Returns the ids of old duplicates, which the clinic has to resolve by hand.
+    """
+    duplicates = []
+    active = {"status": {"$in": BLOCKING_STATUSES + ["RESCHEDULE_REQUESTED"]}, "slot_key": {"$exists": False}}
+    for appointment in list(db.appointments.find(active).sort("_id", 1)):
+        try:
+            db.appointments.update_one({"_id": appointment["_id"]}, {"$set": {"slot_key": slot_key(appointment)}})
+        except DuplicateKeyError:
+            duplicates.append(appointment["_id"])
+    return duplicates
 
 
 def _day_hours(clinic: dict, day: date) -> Optional[Tuple[str, str]]:

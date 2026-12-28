@@ -318,3 +318,80 @@ def test_deleting_pet_removes_records_and_cancels_appointments(client, db, owner
     assert client.delete(f"/api/pets/{pet_id}", headers=headers).status_code == 204
     assert db.weights.count_documents({}) == 0
     assert db.appointments.find_one({"_id": appt_id})["status"] == "CANCELLED"
+
+
+# ---------------- D1: no double booking when two requests arrive together ----------------
+
+def active_at(db, clinic_id, time):
+    return db.appointments.count_documents(
+        {"clinic_id": clinic_id, "appointment_time": time, "status": {"$in": ["PENDING", "CONFIRMED"]}}
+    )
+
+
+def test_parallel_requests_for_one_slot_create_one_appointment(client, db, owner, monkeypatch):
+    headers, pet_id = owner
+    clinic_id = open_clinic(db)
+    other = auth_headers(client, email="other@test.com")
+    other_pet = client.post("/api/pets", headers=other, json=PET).json()["id"]
+
+    # Both requests passed the "is it free?" check before either one was saved
+    monkeypatch.setattr("app.routers.appointments._check_slot", lambda *args, **kwargs: None)
+    first = book(client, headers, pet_id, clinic_id, "09:30")
+    second = book(client, other, other_pet, clinic_id, "09:30")
+
+    assert (first.status_code, second.status_code) == (201, 409)
+    assert active_at(db, clinic_id, "09:30") == 1
+
+
+def test_parallel_edit_cannot_take_a_booked_slot(client, db, owner, monkeypatch):
+    headers, pet_id = owner
+    clinic_id = open_clinic(db)
+    book(client, headers, pet_id, clinic_id, "09:00")
+    moving = book(client, headers, pet_id, clinic_id, "10:00").json()["id"]
+
+    monkeypatch.setattr("app.routers.appointments._check_slot", lambda *args, **kwargs: None)
+    res = client.put(f"/api/appointments/{moving}", headers=headers, json={"appointmentTime": "09:00"})
+    assert res.status_code == 409
+    assert db.appointments.find_one({"_id": moving})["appointment_time"] == "10:00"  # unchanged
+
+
+def test_cancelled_and_rejected_slots_can_be_booked_again(client, db, owner):
+    headers, pet_id = owner
+    clinic_id = open_clinic(db)
+    vet = staff_for(client, clinic_id)
+
+    cancelled = book(client, headers, pet_id, clinic_id, "09:30").json()["id"]
+    client.post(f"/api/appointments/{cancelled}/cancel", headers=headers)
+    rejected = book(client, headers, pet_id, clinic_id, "09:30")
+    assert rejected.status_code == 201
+    client.post(f"/api/appointments/{rejected.json()['id']}/status", headers=vet, json={"status": "REJECTED"})
+    assert book(client, headers, pet_id, clinic_id, "09:30").status_code == 201
+
+
+def test_suggested_time_is_reserved_by_the_database(client, db, owner, monkeypatch):
+    headers, pet_id = owner
+    clinic_id = open_clinic(db)
+    vet = staff_for(client, clinic_id)
+    appt = book(client, headers, pet_id, clinic_id, "09:00").json()["id"]
+    client.post(
+        f"/api/appointments/{appt}/status",
+        headers=vet,
+        json={"status": "RESCHEDULE_REQUESTED", "suggestedDate": FUTURE, "suggestedTime": "10:30"},
+    )
+    monkeypatch.setattr("app.routers.appointments._check_slot", lambda *args, **kwargs: None)
+    assert book(client, headers, pet_id, clinic_id, "10:30").status_code == 409  # held for the owner
+    assert book(client, headers, pet_id, clinic_id, "09:00").status_code == 201  # the old time is free
+    assert client.post(f"/api/appointments/{appt}/accept-suggestion", headers=headers).status_code == 200
+
+
+def test_old_appointments_get_a_slot_key(db):
+    from app.services.slots import reserve_existing_slots
+
+    base = {"clinic_id": 1, "appointment_date": FUTURE, "appointment_time": "09:00"}
+    db.appointments.insert_one({"_id": 1, "status": "CONFIRMED", **base})
+    db.appointments.insert_one({"_id": 2, "status": "PENDING", **base})  # a duplicate from before the fix
+    db.appointments.insert_one({"_id": 3, "status": "CANCELLED", **base})
+
+    assert reserve_existing_slots(db) == [2]  # reported, not deleted
+    assert db.appointments.find_one({"_id": 1})["slot_key"] == f"1|{FUTURE}|09:00"
+    assert "slot_key" not in db.appointments.find_one({"_id": 3})
